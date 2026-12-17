@@ -2,3 +2,9 @@ venv/
 __pycache__/
 .ipynb_checkpoints/
 .env
+
+# Raw datasets - do not publish
+data/raw/*.csv
+
+# Detailed ingestion output may contain sample records
+reports/ingestion_output.txt
