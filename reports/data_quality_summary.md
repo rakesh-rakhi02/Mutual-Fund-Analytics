@@ -2,64 +2,55 @@
 
 ## 1. Project Overview
 
-This report summarizes the initial data ingestion and quality inspection of 10 CSV datasets used in the Mutual Fund Analytics project.
+This report summarizes data ingestion and quality inspection of the **10 original assignment CSV datasets** (via `data_ingestion.py`, which explicitly excludes the 6 downloaded live MFAPI `*_nav.csv` files so all counts stay exact).
 
-- Total datasets: 10
-- Total records: 87,533
-- Total columns: 81
-- Data loading: Successful
+- Original datasets loaded: **10 / 10**
+- Total records: **87,533**
+- Total columns: **81**
+- Non-original CSVs excluded in `data/raw/`: **6** (`*_nav.csv` live MFAPI datasets)
+- Data loading: **Successful**
 
 ## 2. Dataset Summary
 
-| Dataset | Rows | Columns |
-|---|---:|---:|
-| Investor Transactions | 32,778 | 13 |
-| Portfolio Holdings | 322 | 8 |
-| Benchmark Indices | 8,050 | 3 |
-| Fund Master | 40 | 15 |
-| NAV History | 46,000 | 3 |
-| AUM by Fund House | 90 | 5 |
-| Monthly SIP Inflows | 48 | 6 |
-| Category Inflows | 144 | 3 |
-| Industry Folio Count | 21 | 6 |
-| Scheme Performance | 40 | 19 |
+| Dataset | Rows | Columns | Missing Values | Duplicates |
+|---|---:|---:|---:|---:|
+| Fund Master | 40 | 15 | 0 | 0 |
+| NAV History | 46,000 | 3 | 0 | 0 |
+| AUM by Fund House | 90 | 5 | 0 | 0 |
+| Monthly SIP Inflows | 48 | 6 | 12 (`yoy_growth_pct`) | 0 |
+| Category Inflows | 144 | 3 | 0 | 0 |
+| Industry Folio Count | 21 | 6 | 0 | 0 |
+| Scheme Performance | 40 | 19 | 0 | 0 |
+| Investor Transactions | 32,778 | 13 | 0 | 0 |
+| Portfolio Holdings | 322 | 8 | 0 | 0 |
+| Benchmark Indices | 8,050 | 3 | 0 | 0 |
 
 ## 3. Data Quality Findings
 
-### Missing Values
-- Monthly SIP Inflows contains 12 missing values in `yoy_growth_pct`.
-- All other datasets have zero missing values.
-- These missing values may be expected for the initial 12 months.
+### Missing Values – `monthly_sip_inflows.yoy_growth_pct` (Investigated, NOT Filled)
+- Contains **12 missing values**, strictly covering **`2022-01` through `2022-12`** (the first 12 months of the 48-month series).
+- Starting `2023-01` (`20.31%`), every remaining month (`2023-01` through `2025-12`, 36 rows) is populated because prior-year baselines exist.
+- **Root cause:** Expected mathematical boundary condition — no 2021 baseline is present in the dataset.
+- **Action taken:** Preserved as `NaN` (not imputed or filled).
+- All other 9 original datasets have **zero missing values**.
 
-### Duplicate Records
-- Zero duplicate rows detected across all datasets.
-- An additional investor transaction CSV file was found to be an exact duplicate of the original.
+### Extreme Outlier Flag – `monthly_sip_inflows.new_sip_accounts_lakh`
+- `2025-04` reports **`46.0` lakh** new SIP accounts vs. typical IQR **`8.78`–`9.56` lakh** (detected by `3 × IQR` rule in `data_ingestion.py`).
+- **Action taken:** Flagged for domain review; raw value preserved unchanged.
 
-### Empty Columns
-- No completely empty columns were detected.
+### Duplicate Records & Empty Columns
+- **0 duplicate rows** across all 10 original datasets.
+- **0 completely empty columns** across all 10 original datasets.
 
 ### Data Type Observations
-- Date columns are currently stored as strings.
-- Date columns should be converted to datetime format during preprocessing.
-- Numerical columns have been loaded with appropriate numeric types in the initial inspection.
+- Date/month columns (`launch_date`, `date`, `month`, `transaction_date`, `portfolio_date`) are stored as string/object and should be parsed to `datetime` during downstream preprocessing.
+- Numerical columns loaded cleanly as numeric types (`int64` / `float64`).
 
-## 4. Recommended Actions
+### Live MFAPI NAV Data Note
+- In `data/raw/axis_large_cap_nav.csv` (`120465`), the original MFAPI response contains **1 upstream non-positive NAV record**: `2013-04-07` (**Sunday**), `nav = 0.00`.
+- Raw CSV is preserved **verbatim** (3,445 rows); a cleaned copy with `nav > 0` (3,444 rows) is generated at `data/processed/axis_large_cap_nav_clean.csv`.
+- See `reports/nav_data_validation.md` and `reports/nav_code_discrepancy.md` for full details.
 
-1. Remove the redundant investor transaction CSV copy after verification.
-2. Convert date and month columns into appropriate datetime formats.
-3. Investigate the 12 missing SIP year-over-year growth values.
-4. Validate numerical ranges and business rules.
-5. Preserve original datasets in the raw data folder.
+## 4. Conclusion
 
-## 5. Conclusion
-
-The initial ingestion of all 10 datasets was successful.
-
-The datasets contain 87,533 records and 81 columns. No duplicate rows or completely empty columns were detected.
-
-The main observations are the 12 missing values in the SIP dataset, the redundant investor transaction file, and date columns requiring type conversion.
-
-The datasets are ready for further validation and preprocessing.
-
-**Project:** Mutual Fund Analytics  
-**Stage:** Day 1 – Data Ingestion and Initial Quality Inspection
+All 10 original assignment datasets (87,533 records, 81 columns) ingested cleanly via `python data_ingestion.py`. No data was fabricated or silently altered; expected missing values and real anomalies are documented transparently for downstream analysis.

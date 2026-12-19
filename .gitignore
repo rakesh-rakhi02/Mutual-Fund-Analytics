@@ -3,8 +3,9 @@ __pycache__/
 .ipynb_checkpoints/
 .env
 
-# Raw datasets - do not publish
+# Raw and processed CSV datasets - do not publish
 data/raw/*.csv
+data/processed/*.csv
 
 # Detailed ingestion output may contain sample records
 reports/ingestion_output.txt

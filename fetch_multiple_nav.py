@@ -43,6 +43,9 @@ SCHEMES = {
 OUTPUT_DIR = Path("data/raw")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+PROCESSED_DIR = Path("data/processed")
+PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+
 BASE_URL = "https://api.mfapi.in/mf/"
 
 # ==========================================
@@ -123,22 +126,28 @@ def fetch_nav(scheme_code, config):
         df["scheme_name"] = scheme_name
         df["fund_house"] = fund_house
 
-        # 8. Data quality checks
+        # 8. Data quality checks (preserve raw API data verbatim)
         missing_values = df.isnull().sum().sum()
         duplicates = df.duplicated().sum()
 
-        df = df.dropna(subset=["date", "nav"])
-
-        invalid_nav_rows = df[df["nav"] <= 0]
-        if not invalid_nav_rows.empty:
-            print(f"\nREMOVED {len(invalid_nav_rows)} NON-POSITIVE NAV RECORD(S):")
-            print(invalid_nav_rows[["date", "nav"]].to_string(index=False))
-            df = df[df["nav"] > 0]
-
-        # 9. Save CSV
+        # 9. Save raw CSV verbatim (never alter or drop upstream records in data/raw/)
         output_file = OUTPUT_DIR / filename
 
         df.to_csv(output_file, index=False)
+
+        # 10. Detect non-positive NAVs and emit cleaned copy to data/processed/ if needed
+        invalid_nav_rows = df[df["nav"].isna() | (df["nav"] <= 0)]
+        if not invalid_nav_rows.empty:
+            print(f"\nWARNING: {len(invalid_nav_rows)} NON-POSITIVE/INVALID NAV RECORD(S) PRESERVED IN RAW CSV:")
+            for _, row in invalid_nav_rows.iterrows():
+                day_name = row["date"].day_name() if pd.notna(row["date"]) else "Unknown"
+                print(f"  date={row['date'].date() if pd.notna(row['date']) else row['date']} ({day_name}), nav={row['nav']}")
+
+            clean_df = df.dropna(subset=["date", "nav"])
+            clean_df = clean_df[clean_df["nav"] > 0]
+            clean_file = PROCESSED_DIR / filename.replace(".csv", "_clean.csv")
+            clean_df.to_csv(clean_file, index=False)
+            print(f"CLEANED COPY SAVED (nav > 0 only): {clean_file} ({len(clean_df)} rows)")
 
         # 10. Display results
         print("\nDATA SHAPE:", df.shape)
