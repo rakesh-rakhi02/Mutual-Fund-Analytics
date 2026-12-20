@@ -9,3 +9,10 @@ data/processed/*.csv
 
 # Detailed ingestion output may contain sample records
 reports/ingestion_output.txt
+
+# Temporary and OS files
+*.tmp
+*.log
+*.pyc
+.DS_Store
+Thumbs.db

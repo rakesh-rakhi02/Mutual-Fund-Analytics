@@ -66,6 +66,10 @@ for file in csv_files:
         print("\nSHAPE:")
         print(df.shape)
 
+        # Print column names
+        print("\nCOLUMNS:")
+        print(list(df.columns))
+
         # Print data types
         print("\nDATA TYPES:")
         print(df.dtypes)
