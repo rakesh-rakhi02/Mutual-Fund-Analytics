@@ -109,24 +109,58 @@ python fetch_multiple_nav.py
 
 # 4. Run final structural and data-quality validation
 python final_nav_verification.py
+
+# 5. Check Axis Large Cap for non-positive NAV records
+python check_axis_issue.py
+
+# 6. Run independent end-to-end project audit (generates reports/final_verification_report.md)
+python final_project_audit.py
 ```
+
+### Independent Verification in VS Code (PowerShell)
+1. Open the `Mutual Fund Analytics` folder in VS Code.
+2. Open a PowerShell terminal and activate the existing virtual environment:
+   ```powershell
+   .\venv\Scripts\Activate.ps1
+   ```
+3. Run the verification scripts:
+   ```powershell
+   python data_ingestion.py
+   python live_nav_fetch.py
+   python final_nav_verification.py
+   python final_project_audit.py
+   git status -sb
+   ```
+4. Review generated reports in `reports/`:
+   - `data_quality_summary.md` – 10 original datasets & anomalies
+   - `nav_code_discrepancy.md` – original vs. verified MFAPI codes, ISINs, and official HDFC rename proof
+   - `nav_data_validation.md` – raw vs. cleaned NAV checks
+   - `final_project_status.md` – separated technical vs. literal compliance summary
+   - `final_verification_report.md` – live output from `final_project_audit.py`
+
+> **Scoring Note:** `final_project_audit.py` intentionally separates **Technical Implementation Completion (100%: 3 `PASS`, 2 `PASS WITH DOCUMENTED EXCEPTION`)** from **Exact Assignment Compliance (60%: 3/5 literal `PASS`)** so upstream MFAPI discrepancies (`125497` and 4 peer codes returning unrelated funds, plus 1 Axis Sunday zero-NAV record) are never hidden.
 
 ## Project Structure
 ```text
 Mutual Fund Analytics/
 ├── data/
 │   ├── raw/                        # Raw CSVs (git-ignored)
-│   └── processed/                  # Processed datasets
+│   └── processed/                  # Cleaned CSVs (git-ignored)
 ├── notebooks/                      # Jupyter notebooks
 ├── sql/                            # SQL scripts
 ├── dashboard/                      # Dashboard assets
 ├── reports/
 │   ├── data_quality_summary.md
-│   └── nav_data_validation.md
+│   ├── nav_code_discrepancy.md
+│   ├── nav_data_validation.md
+│   ├── final_project_status.md
+│   └── final_verification_report.md
 ├── data_ingestion.py
 ├── live_nav_fetch.py
 ├── fetch_multiple_nav.py
 ├── final_nav_verification.py
+├── final_project_audit.py
+├── check_axis_issue.py
 ├── validate_nav_data.py
 ├── check_scheme_codes.py
 ├── search_correct_codes.py

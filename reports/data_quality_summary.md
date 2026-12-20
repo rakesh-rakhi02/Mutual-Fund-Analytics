@@ -48,8 +48,8 @@ This report summarizes data ingestion and quality inspection of the **10 origina
 
 ### Live MFAPI NAV Data Note
 - In `data/raw/axis_large_cap_nav.csv` (`120465`), the original MFAPI response contains **1 upstream non-positive NAV record**: `2013-04-07` (**Sunday**), `nav = 0.00`.
-- Raw CSV is preserved **verbatim** (3,445 rows); a cleaned copy with `nav > 0` (3,444 rows) is generated at `data/processed/axis_large_cap_nav_clean.csv`.
-- See `reports/nav_data_validation.md` and `reports/nav_code_discrepancy.md` for full details.
+- Raw CSV is preserved **verbatim** (`3,445` rows); a cleaned copy with `nav > 0` (`3,444` rows, verified exact diff removing only `2013-04-07`) is stored at `data/processed/axis_large_cap_nav_clean.csv`.
+- See `reports/nav_data_validation.md`, `reports/nav_code_discrepancy.md`, and `reports/final_verification_report.md` for full live-API audit details.
 
 ## 4. Conclusion
 

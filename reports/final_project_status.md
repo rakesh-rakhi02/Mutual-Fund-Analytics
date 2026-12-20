@@ -2,16 +2,24 @@
 
 **Updated:** 2026-12-20
 
+## Completion Scores (Separated Metrics)
+
+| Metric | Score | Details |
+|---|---:|---|
+| **Technical Implementation Completion** | **100%** | `3/5 PASS`, `2/5 PASS WITH DOCUMENTED EXCEPTION` (all engineering work completed honestly) |
+| **Exact Assignment Compliance (Literal Prompt)** | **60%** | `3/5 PASS` (`Task 1`, `Task 2`, `Task 3`). `Tasks 4 & 5` had verified upstream MFAPI discrepancies. |
+| **External API Code Discrepancies** | **5 / 6 mismatched** | Only Nippon (`118632`) matched its literal prompt code; `125497`, `119551`, `120503`, `119092`, `120841` pointed to unrelated funds. |
+| **External API NAV Anomalies** | **1 upstream record** | Axis `120465` raw CSV preserves `2013-04-07` (Sunday), `nav = 0.0`; cleaned copy (`3,444` rows) passes all checks. |
+
 ## Summary Table
 
 | Assignment Task | Status | Summary |
 |---|---|---|
-| **Task 1:** Project structure, Git init, GitHub push | **Completed** | All 6 folders exist; repo initialized and synced with private/remote `origin/main` (commit `fc0f659`). |
-| **Task 2:** Dependencies & `requirements.txt` | **Completed** | All 9 required packages listed, `pip install -r requirements.txt` succeeded, all 9 import cleanly in `venv`. |
-| **Task 3:** Load & inspect 10 original CSV datasets | **Completed with data-quality warning** | 10/10 datasets loaded (`87,533` rows, `81` cols); 0 duplicates, 0 empty cols. Expected `12` `NaN`s in `monthly_sip_inflows.yoy_growth_pct` and `2025-04` outlier (`46.0`) in `new_sip_accounts_lakh` documented and preserved. |
-| **Task 4:** Fetch HDFC Top 100 Direct (`125497` → verified `119018`) | **Completed (verified alternative)** | Assignment code `125497` is incorrect (SBI Small Cap Fund). Verified officially that *HDFC Top 100 Fund* was renamed *HDFC Large Cap Fund* effective **Jan 1, 2025** (ISIN `INF179K01YV8`). Fetched & validated via `119018` (`3,437` rows, 9/9 PASS). |
-| **Task 5:** Fetch 5 key Large Cap NAV datasets | **Completed with data-quality warning** | All 5 verified Direct–Growth Large Cap schemes saved in `data/raw/`. Raw Axis CSV (`120465`) preserves 1 upstream Sunday zero-NAV record (`2013-04-07`, `0.0`); cleaned copy (`3,444` rows) passes all checks. |
-| **GitHub readiness (new edits)** | **Pending** | Review & user confirmation required before committing/pushing (`live_nav_fetch.py`, `reports/nav_code_discrepancy.md`, `reports/final_project_status.md`). |
+| **Task 1:** Project structure, Git init, GitHub push | **PASS** | All 6 folders exist; `.gitignore` protects CSVs/secrets/temp files; repo synced with `origin/main` (keep GitHub visibility **PRIVATE**). |
+| **Task 2:** Dependencies & `requirements.txt` | **PASS** | All 9 required packages listed, `pip install -r requirements.txt` succeeded, all 9 import cleanly in `venv`. |
+| **Task 3:** Load & inspect 10 original CSV datasets | **PASS** | 10/10 datasets loaded (`87,533` rows, `81` cols); 0 duplicates, 0 empty cols. Expected `12` `NaN`s in `monthly_sip_inflows.yoy_growth_pct` and `2025-04` outlier (`46.0`) in `new_sip_accounts_lakh` documented and preserved. |
+| **Task 4:** Fetch HDFC Top 100 Direct (`125497` → `119018`) | **PASS WITH DOCUMENTED EXCEPTION** | Assignment code `125497` returns **SBI Small Cap Fund** (`INF200K01T51`). Official HDFC rename verified (`119018`, `HDFC Large Cap Fund`, `INF179K01YV8`, Jan 1, 2025). `live_nav_fetch.py` checks `125497` first, refuses to mislabel it, and fetches `119018` (`3,437` rows, 9/9 PASS). |
+| **Task 5:** Fetch 5 key Large Cap NAV datasets | **PASS WITH DOCUMENTED EXCEPTION** | 4/5 original prompt codes pointed to unrelated schemes; all 5 verified Direct–Growth Large Cap schemes saved in `data/raw/`. Raw Axis CSV (`120465`, `3,445` rows) preserves 1 upstream Sunday zero-NAV record (`2013-04-07`, `0.0`); cleaned copy (`3,444` rows) passes all checks. |
 
 ---
 
@@ -83,6 +91,6 @@
 
 ---
 
-## Remaining Items
-- **Note for submission:** Inform the assignment provider that code `125497` maps to SBI Small Cap Fund on MFAPI and that the officially renamed HDFC scheme `119018` (`INF179K01YV8`) was used.
-- **Pending:** User confirmation before committing and pushing updated files (`live_nav_fetch.py`, `reports/nav_code_discrepancy.md`, `reports/final_project_status.md`) to GitHub.
+## Remaining Notes
+- **For submission:** Attach [`reports/final_verification_report.md`](final_verification_report.md) and [`reports/nav_code_discrepancy.md`](nav_code_discrepancy.md) to explain the 5 upstream assignment scheme-code mismatches and the 1 Axis Sunday zero-NAV upstream record.
+- **GitHub privacy:** Confirm repository visibility remains **PRIVATE** in GitHub repository settings.

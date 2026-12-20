@@ -40,16 +40,17 @@ After verifying both MFAPI metadata and official HDFC Mutual Fund renaming docum
 4. **No mislabeling:** SBI data was never saved or labeled as HDFC data.
 
 ## Related Assignment Code Discrepancies (All 5 Peer Funds)
-| Requested Fund | Original Code | Actual Scheme Returned by MFAPI | Verified Large Cap Direct–Growth Code |
+| Requested Fund | Original Code | Actual Scheme Returned by MFAPI (ISIN) | Verified Large Cap Direct–Growth Code (ISIN) |
 |---|---:|---|---:|
-| SBI Bluechip / Large Cap | `119551` | Aditya Birla Sun Life Banking & PSU Debt Fund - Direct Plan - IDCW-Re-investment | `119598` |
-| ICICI Prudential Bluechip / Large Cap | `120503` | Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option | `120586` |
-| Nippon India Large Cap | `118632` | Nippon India Large Cap Fund - Direct Plan - Growth Option *(match)* | `118632` |
-| Axis Bluechip / Large Cap | `119092` | HDFC Money Market Fund - Direct Plan - Growth Option | `120465` |
-| Kotak Bluechip / Large Cap | `120841` | Quant Mid Cap Fund - Direct Plan - Growth Option | `120152` |
+| SBI Bluechip / Large Cap | `119551` | Aditya Birla Sun Life Banking & PSU Debt Fund - Direct Plan - IDCW-Re-investment (`INF209KA12Z1`) | `119598` (`INF200K01QX4`) |
+| ICICI Prudential Bluechip / Large Cap | `120503` | Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option (`INF846K01EW2`) | `120586` (`INF109K016L0`) |
+| Nippon India Large Cap | `118632` | Nippon India Large Cap Fund - Direct Plan - Growth Option (`INF204K01XI3`) *(match)* | `118632` (`INF204K01XI3`) |
+| Axis Bluechip / Large Cap | `119092` | HDFC Money Market Fund - Direct Plan - Growth Option (`INF179KB1HU9`) | `120465` (`INF846K01DP8`) |
+| Kotak Bluechip / Large Cap | `120841` | Quant Mid Cap Fund - Direct Plan - Growth Option (`INF966L01887`) | `120152` (`INF174K01KW6`) |
 
 ## Resolution & Status
-- **Assignment-provided code (`125497`):** Incorrect (SBI Small Cap Fund). **Do not use.**
+- **Assignment-provided code (`125497`):** Incorrect (SBI Small Cap Fund, `INF200K01T51`). **Do not use.**
 - **Verified HDFC alternative (`119018`):** Confirmed via live MFAPI metadata, ISIN (`INF179K01YV8`), and official HDFC Mutual Fund renaming effective **January 1, 2025**.
-- **`live_nav_fetch.py`:** Fetches `119018` with strict `scheme_code`, `fund_house`, `scheme_category`, `scheme_name`, and `isin_growth` validation and saves to `data/raw/hdfc_top100_nav.csv` (`3,437` rows, `2013-01-01` to `2026-12-18`, 0 missing, 0 duplicates, all NAVs > 0).
-- **Task 4 Status:** **Completed using verified alternative (`119018`)** — clearly documented as distinct from the erroneous assignment-provided code (`125497`). Mention this discrepancy when submitting to the assignment provider.
+- **`live_nav_fetch.py`:** Tests `125497` first (logs actual SBI identity and refuses to label it as HDFC), then fetches `119018` with strict `scheme_code`, `fund_house`, `scheme_category`, `scheme_name`, and `isin_growth` validation and saves to `data/raw/hdfc_top100_nav.csv` (`3,437` rows, `2013-01-01` to `2026-12-18`, 0 missing, 0 duplicates, all NAVs > 0).
+- **Task 4 Status:** **`PASS WITH DOCUMENTED EXCEPTION`** (technical implementation complete; literal code `125497` cannot satisfy HDFC).
+- **External discrepancy count:** `5/6` assignment scheme codes mismatched live MFAPI metadata (only Nippon `118632` matched literally). See [`reports/final_verification_report.md`](final_verification_report.md) for the live-generated full audit.
