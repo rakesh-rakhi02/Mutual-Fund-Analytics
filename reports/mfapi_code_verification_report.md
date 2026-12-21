@@ -1,57 +1,53 @@
 # MFAPI Scheme Code Verification & Discrepancy Report
 
-**Verified Live:** `2026-12-21` via `https://api.mfapi.in/mf/{scheme_code}`  
-**Crosswalk File:** `data/processed/scheme_code_crosswalk.csv` *(6 rows × 20 columns; generated read-only against raw CSVs — git-ignored under `data/processed/*.csv`)*
+**Independent Live Verification:** `2026-12-21` via `https://api.mfapi.in/mf/{scheme_code}` & `/mf/search`  
+**Crosswalk File:** `data/processed/scheme_code_crosswalk.csv` *(6 rows × 24 columns; generated read-only against raw CSVs — git-ignored under `data/processed/*.csv`)*
 
 ---
 
 ## 1. Original Assignment Endpoint Results (Literal Prompt Codes)
 
-| Expected Fund | Original Code | Actual Fund House Returned | Actual Scheme Name Returned | ISIN | Exact Match? |
-|---|---:|---|---|---|---|
-| HDFC Top 100 Direct | `125497` | SBI Mutual Fund | SBI SMALL CAP FUND - Direct Plan - Growth | `INF200K01T51` | **NO** *(wrong AMC & category)* |
-| SBI Bluechip | `119551` | Aditya Birla Sun Life Mutual Fund | Aditya Birla Sun Life Banking & PSU Debt Fund - Direct Plan - IDCW-Re-investment | `INF209KA12Z1` | **NO** *(wrong AMC, Debt IDCW)* |
-| ICICI Bluechip | `120503` | Axis Mutual Fund | Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option | `INF846K01EW2` | **NO** *(wrong AMC, ELSS)* |
-| Nippon Large Cap | `118632` | Nippon India Mutual Fund | Nippon India Large Cap Fund - Direct Plan - Growth Option | `INF204K01XI3` | **YES** *(note: `fund_master.csv` says `Regular`, live MFAPI is `Direct`)* |
-| Axis Bluechip | `119092` | HDFC Mutual Fund | HDFC Money Market Fund - Direct Plan - Growth Option | `INF179KB1HU9` | **NO** *(wrong AMC, Money Market Debt)* |
-| Kotak Bluechip | `120841` | quant Mutual Fund | Quant Mid Cap Fund - Direct Plan - Growth Option | `INF966L01887` | **NO** *(wrong AMC, Mid Cap)* |
+| Expected Fund | Original Code | Actual AMC Returned | Actual Scheme Name Returned | Plan / Option | Category Returned | ISIN | API NAV History (Rows / Dates) | Match Type |
+|---|---:|---|---|---|---|---|---|---|
+| HDFC Top 100 Direct | `125497` | SBI Mutual Fund | SBI SMALL CAP FUND - Direct Plan - Growth | Direct / Growth | Equity Scheme - Small Cap Fund | `INF200K01T51` | 3,230 (`18-11-2013`..`18-12-2026`) | **MISMATCH** *(wrong AMC & category)* |
+| SBI Bluechip | `119551` | Aditya Birla Sun Life Mutual Fund | Aditya Birla Sun Life Banking & PSU Debt Fund - Direct Plan - IDCW-Re-investment | Direct / IDCW | Income/Debt Oriented Schemes - Banking and PSU Debt Fund | `INF209KA12Z1` | 3,373 (`02-01-2013`..`18-12-2026`) | **MISMATCH** *(wrong AMC, Debt IDCW)* |
+| ICICI Bluechip | `120503` | Axis Mutual Fund | Axis ELSS- Tax Saver Fund - Direct Plan - Growth Option | Direct / Growth | Equity Schemes - ELSS- Tax Saver Fund | `INF846K01EW2` | 3,445 (`02-01-2013`..`18-12-2026`) | **MISMATCH** *(wrong AMC, ELSS)* |
+| Nippon Large Cap | `118632` | Nippon India Mutual Fund | Nippon India Large Cap Fund - Direct Plan - Growth Option | Direct / Growth | Equity Scheme - Large Cap Fund | `INF204K01XI3` | 3,436 (`02-01-2013`..`18-12-2026`) | **EXACT ORIGINAL MATCH** |
+| Axis Bluechip | `119092` | HDFC Mutual Fund | HDFC Money Market Fund - Direct Plan - Growth Option | Direct / Growth | Debt Scheme - Money Market Fund | `INF179KB1HU9` | 3,702 (`31-12-2012`..`18-12-2026`) | **MISMATCH** *(wrong AMC, Money Market Debt)* |
+| Kotak Bluechip | `120841` | quant Mutual Fund | Quant Mid Cap Fund - Direct Plan - Growth Option | Direct / Growth | Equity Scheme - Mid Cap Fund | `INF966L01887` | 3,439 (`07-01-2013`..`18-12-2026`) | **MISMATCH** *(wrong AMC, Mid Cap)* |
 
-**Literal Assignment Code Match Rate:** **`1 / 6 (16.7%)`** — original API-code requirements did **NOT** pass for 5 of the 6 codes.
+**Exact Assignment Compliance (Literal Codes):** **`1 / 6 (16.7%)`** — only Nippon India Large Cap (`118632`) matched its literal prompt code.
 
 ### Why Incorrect Codes Must Never Be Silently Substituted
-1. **Cross-AMC corruption:** Using `125497` under `hdfc_top100_nav.csv` would silently store **SBI Small Cap Fund** NAVs as HDFC Large Cap, invalidating every downstream return, risk, and peer comparison.
-2. **Asset-class distortion:** Using `119551` (Debt Banking & PSU IDCW-R) or `119092` (Money Market Debt) in a Large Cap Equity cohort would distort portfolio volatility, drawdown, and alpha.
-3. **Root cause identified in `fund_master.csv`:** 8 of 10 fund houses in the assignment's `fund_master.csv` use strictly consecutive (`+1`) placeholder `amfi_code` clusters (e.g., `120503`–`120507`, `118632`–`118636`, `120841`–`120844`, `119092`–`119095`).
-4. **Auditability:** Keeping the crosswalk explicit preserves traceability between the assignment prompt, `fund_master.csv`, and real AMFI/MFAPI data.
+1. **Cross-AMC corruption:** Using `125497` as HDFC would store **SBI Small Cap Fund** NAVs under HDFC Top 100.
+2. **Asset-class distortion:** Using `119551` (Debt Banking & PSU IDCW-R) or `119092` (Money Market Debt) inside a Large Cap Equity peer group would completely distort volatility, drawdown, and return comparisons.
+3. **Root cause:** `fund_master.csv` contains consecutive (`+1`) placeholder `amfi_code` clusters across 8 of 10 AMCs (e.g., `120503`–`120507`, `118632`–`118636`, `120841`–`120844`, `119092`–`119095`).
 
 ---
 
 ## 2. Verified Alternative Scheme Results (Direct Plan – Growth)
 
-All 6 verified raw CSVs in `data/raw/` match live MFAPI row counts **100%** (`api_rows == csv_rows`):
+Each expected scheme was searched independently on `https://api.mfapi.in/mf/search` and verified against live `/mf/{code}` metadata. All 6 raw CSVs in `data/raw/` match live MFAPI row counts **100%** (`api_rows == csv_rows`):
 
-| Expected Fund | Verified Code | Verified AMC | Verified Scheme Name | Category | ISIN (Growth) | Raw CSV | API / CSV Rows | Date Range | Missing / Dup / Dup Dates | Non-Pos NAV | Raw Status |
-|---|---:|---|---|---|---|---|---:|---|---|---|---|
-| HDFC Top 100 Direct *(renamed Jan 1, 2025)* | `119018` | HDFC Mutual Fund | HDFC Large Cap Fund - Direct Plan - Growth Option | Equity Scheme - Large Cap Fund | `INF179K01YV8` | `hdfc_top100_nav.csv` | 3,437 / 3,437 | `2013-01-01`..`2026-12-18` | 0 / 0 / 0 | 0 | **PASS** |
-| SBI Bluechip / Large Cap | `119598` | SBI Mutual Fund | SBI Large Cap Fund - Direct Plan - Growth | Equity Scheme - Large Cap Fund | `INF200K01QX4` | `sbi_large_cap_nav.csv` | 3,446 / 3,446 | `2013-01-02`..`2026-12-18` | 0 / 0 / 0 | 0 | **PASS** |
-| ICICI Bluechip / Large Cap | `120586` | ICICI Prudential Mutual Fund | ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund) - Direct Plan - Growth | Equity Scheme - Large Cap Fund | `INF109K016L0` | `icici_large_cap_nav.csv` | 3,436 / 3,436 | `2013-01-02`..`2026-12-18` | 0 / 0 / 0 | 0 | **PASS** |
-| Nippon Large Cap | `118632` | Nippon India Mutual Fund | Nippon India Large Cap Fund - Direct Plan - Growth Option | Equity Scheme - Large Cap Fund | `INF204K01XI3` | `nippon_large_cap_nav.csv` | 3,436 / 3,436 | `2013-01-02`..`2026-12-18` | 0 / 0 / 0 | 0 | **PASS** |
-| Axis Bluechip / Large Cap | `120465` | Axis Mutual Fund | Axis Large Cap Fund - Direct Plan - Growth Option | Equity Schemes - Large Cap Fund | `INF846K01DP8` | `axis_large_cap_nav.csv` | 3,445 / 3,445 | `2013-01-02`..`2026-12-18` | 0 / 0 / 0 | **1** | **RAW FAIL** *(clean: PASS, `3,444` rows)* |
-| Kotak Bluechip / Large Cap | `120152` | Kotak Mahindra Mutual Fund | Kotak Large Cap Fund - Direct Plan - Growth | Equity Scheme - Large Cap Fund | `INF174K01KW6` | `kotak_large_cap_nav.csv` | 3,435 / 3,435 | `2013-01-02`..`2026-12-18` | 0 / 0 / 0 | 0 | **PASS** |
+| Expected Fund | Verified Code | Match Type | Verified AMC | Verified Scheme Name | Plan / Option | Category | ISIN (Growth) | Raw CSV (Rows / Non-Pos NAV) | Date Range |
+|---|---:|---|---|---|---|---|---|---|---|
+| HDFC Top 100 Direct *(renamed Jan 1, 2025)* | `119018` | **VERIFIED ALTERNATIVE MATCH** | HDFC Mutual Fund | HDFC Large Cap Fund - Direct Plan - Growth Option | Direct / Growth | Equity Scheme - Large Cap Fund | `INF179K01YV8` | `hdfc_top100_nav.csv` (`3,437` / `0`) | `01-01-2013`..`18-12-2026` |
+| SBI Bluechip | `119598` | **VERIFIED ALTERNATIVE MATCH** | SBI Mutual Fund | SBI Large Cap Fund - Direct Plan - Growth | Direct / Growth | Equity Scheme - Large Cap Fund | `INF200K01QX4` | `sbi_large_cap_nav.csv` (`3,446` / `0`) | `02-01-2013`..`18-12-2026` |
+| ICICI Bluechip | `120586` | **VERIFIED ALTERNATIVE MATCH** | ICICI Prudential Mutual Fund | ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund) - Direct Plan - Growth | Direct / Growth | Equity Scheme - Large Cap Fund | `INF109K016L0` | `icici_large_cap_nav.csv` (`3,436` / `0`) | `02-01-2013`..`18-12-2026` |
+| Nippon Large Cap | `118632` | **EXACT ORIGINAL MATCH** | Nippon India Mutual Fund | Nippon India Large Cap Fund - Direct Plan - Growth Option | Direct / Growth | Equity Scheme - Large Cap Fund | `INF204K01XI3` | `nippon_large_cap_nav.csv` (`3,436` / `0`) | `02-01-2013`..`18-12-2026` |
+| Axis Bluechip | `120465` | **VERIFIED ALTERNATIVE MATCH** | Axis Mutual Fund | Axis Large Cap Fund - Direct Plan - Growth Option | Direct / Growth | Equity Schemes - Large Cap Fund | `INF846K01DP8` | `axis_large_cap_nav.csv` (`3,445` / **`1`**) | `02-01-2013`..`18-12-2026` |
+| Kotak Bluechip | `120152` | **VERIFIED ALTERNATIVE MATCH** | Kotak Mahindra Mutual Fund | Kotak Large Cap Fund - Direct Plan - Growth | Direct / Growth | Equity Scheme - Large Cap Fund | `INF174K01KW6` | `kotak_large_cap_nav.csv` (`3,435` / `0`) | `02-01-2013`..`18-12-2026` |
 
-### Axis Large Cap (`120465`) Upstream Anomaly Details
-- **Offending Record:** `date = 2013-04-07` (**Sunday**), `nav = 0.00000` (present verbatim in the live MFAPI feed between Friday `2013-04-05` `11.98` and Monday `2013-04-08` `11.97`).
-- **Raw Data Policy:** `data/raw/axis_large_cap_nav.csv` (`3,445` rows) is preserved **unmodified**; `final_nav_verification.py` keeps strict `Positive NAV` validation without hiding the raw failure.
-- **Cleaned Copy for Analysis:** `data/processed/axis_large_cap_nav_clean.csv` (`3,444` rows; verified exact diff removing only `2013-04-07`; all checks **PASS**).
-
-### Exact Assignment Compliance vs. Verified Alternative
-- **Exact Assignment Compliance (Literal Prompt Codes):** **`PARTIALLY COMPLETED`** (`1/6` codes matched literally; `5/6` failed literal identity).
-- **Verified Alternative Coverage:** **`6/6`** true Large Cap Direct–Growth schemes verified by AMC, category, scheme name, and ISIN (`5/6` raw PASS, Axis clean copy PASS).
+*(Independent search notes: searching `"HDFC Large Cap"` returns both `118927` Focused Large-Cap and `119018` pure Large Cap; all other 4 searches returned a single unambiguous Direct–Growth pure Large Cap scheme.)*
 
 ---
 
-## 3. Remaining Limitations
-1. **Assignment prompt mismatch:** Literal endpoints `125497`, `119551`, `120503`, `119092`, and `120841` cannot return the named Large Cap funds on MFAPI.
-2. **Plan mismatch on `118632`:** `fund_master.csv` labels `118632` as `Regular`, whereas live MFAPI `118632` is `Direct Plan - Growth Option`.
-3. **Upstream AMFI/MFAPI artifact:** `axis_large_cap_nav.csv` raw file retains Sunday `2013-04-07` `nav = 0.0`; downstream analytics must read `data/processed/axis_large_cap_nav_clean.csv`.
-4. **Git tracking note:** `data/processed/scheme_code_crosswalk.csv` is generated inside `data/processed/`, which is git-ignored by `data/processed/*.csv` (keep this Markdown report tracked in `reports/` as the committed reference copy).
+## 3. NAV Download Status & Remaining Unresolved Discrepancies
+- **NAV Download Status:** **`6 / 6`** verified Large Cap Direct–Growth raw CSVs exist in `data/raw/`, untouched and matching live MFAPI row counts 100%.
+- **Axis Large Cap (`120465`) Upstream Anomaly:** Raw CSV preserves **`1`** upstream non-positive NAV (`2013-04-07`, Sunday, `nav = 0.00000`). Cleaned copy for analysis: `data/processed/axis_large_cap_nav_clean.csv` (`3,444` rows, all checks **PASS**).
+- **Exact Assignment Compliance:** **`1 / 6 (16.7%)`** literal code match (`118632` Nippon only); **`5 / 6`** require assignment-provider acknowledgement of verified alternatives (`119018`, `119598`, `120586`, `120465`, `120152`).
+- **Remaining Unresolved Discrepancies:**
+  1. Assignment prompt codes `125497`, `119551`, `120503`, `119092`, and `120841` do not map to the expected Large Cap schemes on MFAPI.
+  2. Internal `fund_master.csv` labels `118632` as `Regular`, whereas live MFAPI `118632` is `Direct Plan - Growth Option`.
+  3. Upstream MFAPI feed for Axis `120465` still carries the `2013-04-07` Sunday `0.0` row.
+  4. `data/processed/scheme_code_crosswalk.csv` is local/git-ignored (`data/processed/*.csv`); this report serves as the version-controlled reference.
