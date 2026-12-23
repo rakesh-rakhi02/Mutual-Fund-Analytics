@@ -1,11 +1,11 @@
 # Final Database Loading Report (`data/bluestock_mf.db`)
 
-**Generated:** `2026-12-23 20:30:29`  
+**Generated:** `2026-12-23 20:40:00`  
 **Script:** `scripts/load_star_schema.py`  
 **Schema DDL Used:** `schema.sql` (`CREATE TABLE IF NOT EXISTS`; never `if_exists='replace'`)  
 **Database:** `data/bluestock_mf.db` (`8,278,016` bytes)  
-**Loading Mode:** **SAFE PARTIAL LOAD**  
-**Approved Snapshot Date:** `NONE (not invented — pending approval)`  
+**Loading Mode:** **FULL LOAD (APPROVED SNAPSHOT DATE)**  
+**Approved Snapshot Date:** `2026-05-29 (explicitly approved)`  
 **Overall Status:** **FULL LOAD PASS (6/6 loaded)**  
 
 ---
@@ -15,7 +15,7 @@
 | Table | Source File | Source Rows | Inserted This Run | Skipped (Already Loaded) | Final DB Rows | Status |
 |---|---|---:|---:|---:|---:|---|
 | `dim_fund` | `data/processed/scheme_performance_cleaned.csv` | `40` | `0` | `40` | `40` | **ALREADY LOADED (SKIPPED)** |
-| `dim_date` | `nav_history_cleaned.csv + investor_transactions_cleaned.csv` | `1,608` | `0` | `1,608` | `1,608` | **ALREADY LOADED (SKIPPED)** |
+| `dim_date` | `nav_history_cleaned.csv + investor_transactions_cleaned.csv + snapshot` | `1,608` | `0` | `1,608` | `1,608` | **ALREADY LOADED (SKIPPED)** |
 | `fact_nav` | `data/processed/nav_history_cleaned.csv` | `64,320` | `0` | `64,320` | `64,320` | **ALREADY LOADED (SKIPPED)** |
 | `fact_transactions` | `data/processed/investor_transactions_cleaned.csv` | `32,778` | `0` | `32,778` | `32,778` | **ALREADY LOADED (SKIPPED)** |
 | `fact_performance` | `data/processed/scheme_performance_cleaned.csv` | `40` | `0` | `40` | `40` | **ALREADY LOADED (SKIPPED)** |
