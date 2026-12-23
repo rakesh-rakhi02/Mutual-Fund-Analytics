@@ -3,9 +3,9 @@
 **Project:** Mutual Fund Analytics  
 **Status:** Planning Document — **Reviewed & Corrected (Ready for Implementation)** *(NO CSV files have been cleaned or modified yet)*  
 **Raw Input:** `data/raw/` *(strictly read-only; immutable)*  
-**Reference / Mapping Config (Git-tracked):** `config/` *(planned for `scheme_code_crosswalk.csv` and `benchmark_mapping.csv` so `.gitignore` keeps generated CSVs ignored)*  
-**Planned Cleaned Output (Git-ignored):** `data/processed/` *(currently holds only `.gitkeep` and `axis_large_cap_nav_clean.csv`)*  
-**Last Reviewed:** 2026-12-21
+**Reference / Mapping Config (Git-tracked):** `config/` *(for `scheme_code_crosswalk.csv`, `benchmark_mapping.csv`, and `raw_sha256_manifest.json` — NOT cleaned datasets)*
+**Planned Cleaned Output (Git-ignored):** `data/processed/` *(exclusively for cleaned datasets; currently holds `.gitkeep`, `axis_large_cap_nav_clean.csv`, and local `scheme_code_crosswalk.csv` `6 × 24` pending promotion to `config/`)*
+**Last Reviewed:** 2026-12-21 *(Final 15-Point Pre-Implementation Validation Completed)*
 
 ---
 
@@ -56,7 +56,19 @@ erDiagram
   - `fund_master.benchmark` has `10` full names (e.g., `NIFTY 50 TRI`, `BSE 250 SmallCap TRI`, `CRISIL Liquid Fund AI Index`).
   - `benchmark_indices.index_name` has `7` short keys (`NIFTY50`, `NIFTY100`, `NIFTY_MIDCAP150`, `BSE_SMALLCAP`, `NIFTY500`, `CRISIL_LIQUID`, `CRISIL_GILT`).
   - **3 benchmarks absent** from `benchmark_indices`: `NIFTY Large Midcap 250 TRI`, `NIFTY Midcap 50 TRI`, `CRISIL Short Term Bond Index`.
-  - **Action:** Build **Git-tracked** `config/benchmark_mapping.csv` explicitly documenting mapped (`7`) vs. unmapped (`3`) benchmarks.
+  - **Action:** Build **Git-tracked** `config/benchmark_mapping.csv` explicitly documenting mapped (`7`) vs. unmapped (`3`) benchmarks:
+  | `fund_master.benchmark` | `benchmark_indices.index_name` | Status |
+  |---|---|---|
+  | `NIFTY 50 TRI` | `NIFTY50` | Mapped |
+  | `NIFTY 100 TRI` | `NIFTY100` | Mapped |
+  | `NIFTY 500 TRI` | `NIFTY500` | Mapped |
+  | `NIFTY Midcap 150 TRI` | `NIFTY_MIDCAP150` | Mapped |
+  | `BSE 250 SmallCap TRI` | `BSE_SMALLCAP` | Mapped |
+  | `CRISIL Liquid Fund AI Index` | `CRISIL_LIQUID` | Mapped |
+  | `CRISIL Dynamic Gilt Index` | `CRISIL_GILT` | Mapped |
+  | `NIFTY Large Midcap 250 TRI` | *(none)* | Unmapped — absent in `benchmark_indices` |
+  | `NIFTY Midcap 50 TRI` | *(none)* | Unmapped — absent in `benchmark_indices` |
+  | `CRISIL Short Term Bond Index` | *(none)* | Unmapped — absent in `benchmark_indices` |
 
 ---
 
@@ -64,7 +76,7 @@ erDiagram
 
 ### 1. Fund Master (`1788499983024-b042c300-01_fund_master.csv`)
 - **Shape:** `(40, 15)` | **PK:** `amfi_code` (`40/40` unique)
-- **Cleaning Operations:** Parse `launch_date` (`str → datetime64`); trim/verify string enums; keep raw `amfi_code` unchanged. Add `fund_house_full` and `mfapi_verified_code` reference flags (via crosswalk) for live lookups only.
+- **Cleaning Operations:** Parse `launch_date` (`YYYY-MM-DD` `str → datetime64`); trim/verify string enums; **never overwrite or modify raw `amfi_code`**. Add `fund_house_full` and a separate nullable `mfapi_verified_code` reference column (via crosswalk) strictly for live lookups only.
 - **Missing / Duplicates:** `0` missing, `0` duplicates — add assertion checks.
 - **Numeric / Invalid / Outliers:** Confirm `expense_ratio_pct` ∈ `(0, 5]`, `exit_load_pct >= 0`, `min_sip_amount > 0`, `min_lumpsum_amount > 0`.
 - **Standardization:** Align `plan` (`Regular`, `Direct`), `category` (`Equity`, `Debt`), `risk_category` (`Low`..`Very High`), and keep `sebi_category_code` (`9` codes; note `DC02`, `EC04`, `EI01` map to multiple sub-categories).
@@ -95,7 +107,7 @@ erDiagram
 - **Missing / Duplicates:** `0` missing, `0` exact or composite duplicates.
 - **Numeric / Invalid / Outliers:** Assert `weight_pct > 0`, `market_value_cr > 0`, `current_price_inr > 0`, per-scheme weight sum ∈ `[99.5, 100.5]` (actual `99.98%`–`100.02%`). Add **`is_high_single_stock_weight_gt10`** (`149 / 322` rows across all `34` Equity schemes) strictly as an **analytical concentration indicator** — **do NOT automatically label it a regulatory violation** (actual SEBI caps vary by scheme type and passive/drift rules).
 - **FK:** `amfi_code → fund_master.amfi_code` (`34/34` Equity match; `6` Debt funds intentionally absent because they hold fixed-income instruments).
-- **Known Anomalies (Synthetic Inconsistency):** `weight_pct` and `market_value_cr` are **not proportional** (avg within-scheme Pearson `r = 0.0585`, avg CV of implied AUM `0.7995`). Do **NOT** rescale either column to force proportionality — add `data_caveat` documentation and prohibit implied-AUM calculations.
+- **Known Anomalies (Synthetic Inconsistency):** `weight_pct` and `market_value_cr` are **not proportional** (avg within-scheme Pearson `r = 0.0585`; pooled `r = 0.0495`; avg CV of implied AUM `0.7995`). Do **NOT** rescale either column to force proportionality — add `data_caveat` documentation and prohibit implied-AUM calculations.
 
 ### 5. Benchmark Indices (`1788499982615-f9647ab2-10_benchmark_indices.csv`)
 - **Shape:** `(8,050, 3)` | **PK:** `(index_name, date)` (`7` indices × `1,150` dates, `2022-01-03` to `2026-05-29`).
@@ -156,31 +168,52 @@ The 6 live MFAPI CSVs in `data/raw/` remain untouched and separate from internal
 - **Axis `120465` zero-NAV error:** Raw `data/raw/axis_large_cap_nav.csv` (`3,445` rows) preserved verbatim; `data/processed/axis_large_cap_nav_clean.csv` (`3,444` rows, removing only Sunday `2013-04-07` `nav = 0.0`) already exists and passes all checks.
 
 ### `.gitignore` Policy Verification
-Current `.gitignore` (lines 1–18) correctly keeps:
-- **Tracked:** scripts (`*.py`), validation code, reports (`reports/*.md`), and curated mapping files when stored in **`config/*.csv`** (`scheme_code_crosswalk.csv`, `benchmark_mapping.csv`).
-- **Ignored:** `venv/`, `__pycache__/`, `.ipynb_checkpoints/`, `.env`, `data/raw/*.csv`, `data/processed/*.csv`, `reports/ingestion_output.txt`, and temp/OS files (`*.tmp`, `*.log`, `*.pyc`, `.DS_Store`, `Thumbs.db`).
-- **Important correction:** Earlier draft placed `scheme_code_crosswalk.csv` and `benchmark_mapping.csv` inside `data/processed/`, which would have been silently ignored by `data/processed/*.csv`. Moving them to **`config/`** ensures mapping files stay version-controlled without weakening the ignore rule on generated processed CSVs.
+Current `.gitignore` (lines 1–19) correctly keeps:
+- **Tracked:** scripts (`*.py`), validation code, reports (`reports/*.md`), and curated mapping/integrity files when stored in **`config/`** (`scheme_code_crosswalk.csv`, `benchmark_mapping.csv`, `raw_sha256_manifest.json`).
+- **Ignored:** `venv/`, `.venv/`, `__pycache__/`, `.ipynb_checkpoints/`, `.env`, `data/raw/*.csv`, `data/processed/*.csv`, `reports/ingestion_output.txt`, and temp/OS files (`*.tmp`, `*.log`, `*.pyc`, `.DS_Store`, `Thumbs.db`).
+- **Important correction:** Earlier draft placed `scheme_code_crosswalk.csv` and `benchmark_mapping.csv` inside `data/processed/`, which would have been silently ignored by `data/processed/*.csv`. Promoting the existing local `data/processed/scheme_code_crosswalk.csv` (`6 × 24`) to **`config/scheme_code_crosswalk.csv`** (and writing `benchmark_mapping.csv` there) ensures mapping files stay version-controlled without weakening the ignore rule on generated processed CSVs.
+
+---
+
+## 4B. Consolidated PK / FK / Date / Duplicate / Dtype Validation Matrix
+
+> **CSV Date-Persistence Note:** Plain CSV files serialize dates as ISO strings (`YYYY-MM-DD`). Preprocessing converts and validates all date columns as `datetime64` in memory, writes ISO-8601 strings to `data/processed/*.csv`, and `preprocessing_validation.py` re-parses every date column (`format` explicit) on reload to confirm zero `NaT` values.
+
+| # | Dataset | Cleaned Output (`data/processed/`) | Primary / Composite Key | Foreign Key | Date Column (`Raw Format → datetime64`) | Required Numeric Dtypes |
+|---:|---|---|---|---|---|---|
+| 1 | Fund Master | `fund_master_clean.csv` | `amfi_code` (unique, 40) | — | `launch_date` (`YYYY-MM-DD`) | `amfi_code` int64; `expense_ratio_pct`, `exit_load_pct` float64; `min_sip_amount`, `min_lumpsum_amount` int64 |
+| 2 | NAV History | `nav_history_clean.csv` | `(amfi_code, date)` (unique, 46,000) | `amfi_code → fund_master` (40/40) | `date` (`YYYY-MM-DD`) | `amfi_code` int64; `nav` float64 (`> 0`) |
+| 3 | Investor Transactions | `investor_transactions_clean.csv` | surrogate `txn_id` + composite check `(investor_id, transaction_date, amfi_code, transaction_type, amount_inr)` (0 dups) | `amfi_code → fund_master` (40/40) | `transaction_date` (`YYYY-MM-DD`) | `amfi_code`, `amount_inr` int64 (`> 0`); `annual_income_lakh` float64 (`> 0`) |
+| 4 | Portfolio Holdings | `portfolio_holdings_clean.csv` | `(amfi_code, stock_symbol, portfolio_date)` (unique, 322) | `amfi_code → fund_master` (34/34 Equity) | `portfolio_date` (`YYYY-MM-DD`) | `amfi_code` int64; `weight_pct`, `market_value_cr`, `current_price_inr` float64 (`> 0`) |
+| 5 | Benchmark Indices | `benchmark_indices_clean.csv` | `(index_name, date)` (unique, 8,050) | `index_name → benchmark_mapping` (7/7) | `date` (`YYYY-MM-DD`) | `close_value` float64 (`> 0`) |
+| 6 | Scheme Performance | `scheme_performance_clean.csv` | `amfi_code` (unique, 40) | `amfi_code → fund_master` (40/40) | *(none)* | returns, `alpha`, `beta`, `sharpe_ratio`, `sortino_ratio`, `std_dev_ann_pct`, `max_drawdown_pct`, `expense_ratio_pct` float64; `aum_crore`, `morningstar_rating` numeric |
+| 7 | AUM by Fund House | `aum_by_fund_house_clean.csv` | `(fund_house, date)` (unique, 90) | `fund_house → fund_master` (10/10) | `date` (`YYYY-MM-DD`) | `aum_lakh_crore` float64; `aum_crore`, `num_schemes` int64 (`> 0`) |
+| 8 | Monthly SIP Inflows | `monthly_sip_inflows_clean.csv` | `month` (unique, 48) | — | `month` (`YYYY-MM → month_start_date`) | inflow/accounts/AUM float64 (`> 0`); `yoy_growth_pct` float64 (12 `NaN` preserved) |
+| 9 | Category Inflows | `category_inflows_clean.csv` | `(month, category)` (unique, 144) | `category → sub_category_std` | `month` (`YYYY-MM → month_start_date`) | `net_inflow_crore` float64 |
+| 10 | Industry Folio Count | `industry_folio_count_clean.csv` (+ optional `industry_folio_long_clean.csv`) | `month` (unique, 21) | — | `month` (`YYYY-MM → month_start_date`) | 5 folio cols float64 (`> 0`); `exact_yoy_pct` float64 (13 valid, 8 `NaN`) |
 
 ---
 
 ## 5. Safest Order of Implementation
-Execute preprocessing strictly in **dependency order** (dimensions → crosswalks → core facts → industry aggregates → cross-table validation):
+Execute preprocessing strictly in **dependency order** (integrity baseline → dimensions & crosswalks → core facts → industry aggregates → post-run validation):
 
+0. **Stage 0 – Raw-File SHA-256 Baseline Manifest (Before Any Processing):**
+   - Compute SHA-256 hashes for **all `16` CSV files in `data/raw/`** (`10` original assignment CSVs + `6` live MFAPI NAV CSVs) and save to **`config/raw_sha256_manifest.json`** (Git-tracked). Every file size and digest is locked before Stage 1 begins.
 1. **Stage 1 – Dimension & Crosswalk Tables (Foundations):**
    - `data/processed/fund_master_clean.csv` (PK `amfi_code`, generated/ignored)
-   - `config/scheme_code_crosswalk.csv` (internal ↔ live MFAPI ISIN mapping, **tracked**)
-   - `config/benchmark_mapping.csv` (`fund_master.benchmark` ↔ `benchmark_indices.index_name`, **tracked**)
+   - `config/scheme_code_crosswalk.csv` (promoted from existing local `data/processed/scheme_code_crosswalk.csv` `6 × 24`, **tracked**)
+   - `config/benchmark_mapping.csv` (`fund_master.benchmark` ↔ `benchmark_indices.index_name`, 7 mapped + 3 unmapped, **tracked**)
 2. **Stage 2 – Scheme-Level Time Series & Cross-Sections:**
-   - `nav_history_clean.csv` (validated against `fund_master_clean`)
-   - `benchmark_indices_clean.csv` (aligned date grid with `nav_history_clean`)
-   - `scheme_performance_clean.csv` (joined with `asset_class`, synthetic flags documented)
-   - `portfolio_holdings_clean.csv` (34 Equity schemes verified; non-proportionality flag recorded)
+   - `data/processed/nav_history_clean.csv` (validated against `fund_master_clean`)
+   - `data/processed/benchmark_indices_clean.csv` (aligned date grid with `nav_history_clean`)
+   - `data/processed/scheme_performance_clean.csv` (joined with `asset_class`, synthetic flags documented)
+   - `data/processed/portfolio_holdings_clean.csv` (34 Equity schemes verified; `is_high_single_stock_weight_gt10` concentration indicator + non-proportionality caveat)
 3. **Stage 3 – Transaction Fact Table:**
-   - `investor_transactions_clean.csv` (surrogate `txn_id`, `flow_group`, `state_standardized`, KYC & SIP-outlier flags)
+   - `data/processed/investor_transactions_clean.csv` (surrogate `txn_id`, `flow_group`, raw `state` preserved + `state_standardized` for Noida/Gurugram/Chandigarh UT, `is_pending_kyc`, `is_sip_3iqr_outlier`)
 4. **Stage 4 – Industry Macro Tables (Independent):**
-   - `monthly_sip_inflows_clean.csv` (preserve 12 `2022` YoY `NaN`s; flag `2025-04` & `2025-01`)
-   - `category_inflows_clean.csv` (MoM only; explicit derived broad-group mapping)
-   - `aum_by_fund_house_clean.csv` (`months_gap` & normalized monthly rate; no interpolation)
-   - `industry_folio_count_clean.csv` + optional `industry_folio_long_clean.csv` (exact `t-12m` YoY only)
+   - `data/processed/monthly_sip_inflows_clean.csv` (preserve 12 `2022` YoY `NaN`s; flag `2025-04` & `2025-01`)
+   - `data/processed/category_inflows_clean.csv` (MoM only; explicit derived `broad_asset_group`)
+   - `data/processed/aum_by_fund_house_clean.csv` (`months_gap` & normalized monthly rate; no interpolation)
+   - `data/processed/industry_folio_count_clean.csv` + optional `data/processed/industry_folio_long_clean.csv` (exact `t-12m` YoY: 13 valid, 8 `NaN`)
 5. **Stage 5 – Automated Post-Cleaning Validation & Audit:**
-   - One script `preprocessing_validation.py` checking row counts, PK uniqueness, FK integrity, date dtypes, preserved `NaN`s, zero raw mutation (SHA-256 hash check before/after on `data/raw/`), and emitting `reports/preprocessing_summary.md`.
+   - Implement `preprocess_data.py` (Stages 0–4 orchestrator) and `preprocessing_validation.py` (checks row counts, PK uniqueness, FK integrity, date re-parse dtypes, preserved `NaN`s, Axis raw `3,445` vs. clean `3,444` parity, and **re-hashes all 16 files in `data/raw/` against `config/raw_sha256_manifest.json`** — failing immediately on any 1-byte raw change), emitting `reports/preprocessing_summary.md`.
